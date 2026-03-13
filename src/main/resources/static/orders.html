@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>我的订单 - Test3 电商测试站</title>
+    <link rel="stylesheet" href="/assets/app.css">
+    <script src="/assets/app.js"></script>
+</head>
+<body>
+<script>App.nav("orders");</script>
+<script>App.redirectIfGuest();</script>
+<main class="page">
+    <div class="shell page-grid">
+        <section class="card">
+            <div class="page-head">
+                <span class="section-label">订单中心</span>
+                <h1>支付、取消、确认收货、申请退款</h1>
+                <p>这里把一个用户常见的订单操作集中在订单页，但仍保持订单列表和表单区域分离。</p>
+            </div>
+            <div class="flash" data-flash></div>
+            <section id="orderList" class="order-list" data-testid="order-list"></section>
+        </section>
+        <aside class="stack-card">
+            <h2>订单操作</h2>
+            <div class="form-grid">
+                <div class="field">
+                    <label for="payOrderId">支付订单 ID</label>
+                    <input id="payOrderId" data-testid="pay-order-id">
+                </div>
+                <div class="field">
+                    <label for="scenario">支付场景</label>
+                    <select id="scenario" data-testid="pay-scenario">
+                        <option value="SUCCESS">SUCCESS</option>
+                        <option value="FAILED">FAILED</option>
+                        <option value="TIMEOUT">TIMEOUT</option>
+                    </select>
+                </div>
+                <button class="btn btn-primary" data-testid="pay-submit" onclick="pay()">模拟支付</button>
+                <div class="field">
+                    <label for="refundOrderId">退款订单 ID</label>
+                    <input id="refundOrderId" data-testid="refund-order-id">
+                </div>
+                <div class="field">
+                    <label for="refundAmount">退款金额</label>
+                    <input id="refundAmount" data-testid="refund-amount" value="99">
+                </div>
+                <div class="field">
+                    <label for="refundReason">退款原因</label>
+                    <textarea id="refundReason" data-testid="refund-reason">自动化测试退款</textarea>
+                </div>
+                <button class="btn btn-secondary" data-testid="refund-submit" onclick="refund()">申请退款</button>
+            </div>
+            <div style="margin-top:18px;">
+                <h3>退款记录</h3>
+                <div id="refundList"></div>
+            </div>
+        </aside>
+    </div>
+</main>
+<script>
+const focusId = new URLSearchParams(location.search).get("focus");
+if (focusId) {
+    payOrderId.value = focusId;
+    refundOrderId.value = focusId;
+}
+
+async function loadOrders() {
+    App.clearFlash();
+    const container = document.getElementById("orderList");
+    try {
+        const payload = await App.api("/api/orders", { auth: true });
+        const items = payload.data || [];
+        if (!items.length) {
+            App.renderEmpty(container, "还没有订单，请先去下单。");
+        } else {
+            container.innerHTML = items.map(order => `
+                <article class="order-card" data-testid="order-${order.id}">
+                    <div class="split">
+                        <h3>${order.orderNo}</h3>
+                        <span class="badge accent">金额 ${App.formatPrice(order.totalAmount)}</span>
+                    </div>
+                    <div class="pill-row">
+                        <span class="pill">订单: ${order.orderStatus}</span>
+                        <span class="pill">支付: ${order.paymentStatus}</span>
+                        <span class="pill">履约: ${order.fulfillmentStatus}</span>
+                        <span class="pill">退款: ${order.refundStatus}</span>
+                    </div>
+                    <p class="muted">收货人: ${order.receiverName} / ${order.receiverPhone}</p>
+                    <p class="muted">地址: ${order.address}</p>
+                    <div class="action-row">
+                        <button class="btn btn-secondary" onclick="prepare(${order.id})">填入操作区</button>
+                        <button class="btn btn-danger" onclick="cancelOrder(${order.id})">取消订单</button>
+                        <button class="btn btn-accent" onclick="confirmDelivery(${order.id})">确认收货</button>
+                    </div>
+                </article>
+            `).join("");
+        }
+
+        const refundPayload = await App.api("/api/refunds", { auth: true });
+        const refunds = refundPayload.data || [];
+        const refundBox = document.getElementById("refundList");
+        if (!refunds.length) {
+            App.renderEmpty(refundBox, "暂无退款记录。");
+        } else {
+            refundBox.innerHTML = refunds.map(item => `
+                <article class="mini-card">
+                    <strong>${item.refundNo}</strong>
+                    <p class="muted">订单 ${item.orderId} / ${App.formatPrice(item.amount)}</p>
+                    <span class="badge ${item.status === "APPROVED" ? "success" : "warning"}">${item.status}</span>
+                </article>
+            `).join("");
+        }
+    } catch (error) {
+        App.flash(error.message, "error");
+        App.renderEmpty(container, "订单加载失败。");
+    }
+}
+
+function prepare(id) {
+    payOrderId.value = id;
+    refundOrderId.value = id;
+    App.flash(`已选中订单 ${id}。`);
+}
+
+async function pay() {
+    try {
+        await App.api("/api/payments/pay", {
+            method: "POST",
+            auth: true,
+            body: {
+                orderId: Number(payOrderId.value),
+                scenario: scenario.value
+            }
+        });
+        App.flash("支付请求已提交。");
+        loadOrders();
+    } catch (error) {
+        App.flash(error.message, "error");
+    }
+}
+
+async function refund() {
+    try {
+        await App.api("/api/refunds", {
+            method: "POST",
+            auth: true,
+            body: {
+                orderId: Number(refundOrderId.value),
+                amount: Number(refundAmount.value),
+                reason: refundReason.value.trim()
+            }
+        });
+        App.flash("退款申请已提交。");
+        loadOrders();
+    } catch (error) {
+        App.flash(error.message, "error");
+    }
+}
+
+async function cancelOrder(id) {
+    try {
+        await App.api(`/api/orders/${id}/cancel`, {
+            method: "POST",
+            auth: true,
+            body: {}
+        });
+        App.flash("订单已取消。");
+        loadOrders();
+    } catch (error) {
+        App.flash(error.message, "error");
+    }
+}
+
+async function confirmDelivery(id) {
+    try {
+        await App.api(`/api/orders/${id}/confirm-delivery`, {
+            method: "POST",
+            auth: true,
+            body: {}
+        });
+        App.flash("已确认收货。");
+        loadOrders();
+    } catch (error) {
+        App.flash(error.message, "error");
+    }
+}
+
+loadOrders();
+</script>
+<script>App.footer();</script>
+</body>
+</html>

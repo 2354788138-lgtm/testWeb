@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>结算 - Test3 电商测试站</title>
+    <link rel="stylesheet" href="/assets/app.css">
+    <script src="/assets/app.js"></script>
+</head>
+<body>
+<script>App.nav("checkout");</script>
+<script>App.redirectIfGuest();</script>
+<main class="page">
+    <div class="shell page-grid">
+        <section class="card">
+            <div class="page-head">
+                <span class="section-label">结算页面</span>
+                <h1>从已勾选购物车生成订单</h1>
+                <p>支持幂等键，适合做重复提交、接口幂等和库存扣减测试。</p>
+            </div>
+            <div class="flash" data-flash></div>
+            <form class="form-grid" id="checkoutForm">
+                <div class="field">
+                    <label for="idempotencyKey">幂等键</label>
+                    <input id="idempotencyKey" data-testid="checkout-idempotency" value="idem-demo-001">
+                </div>
+                <div class="form-row">
+                    <div class="field">
+                        <label for="receiverName">收货人</label>
+                        <input id="receiverName" data-testid="checkout-name" value="测试用户" required>
+                    </div>
+                    <div class="field">
+                        <label for="receiverPhone">手机号</label>
+                        <input id="receiverPhone" data-testid="checkout-phone" value="13800000001" required>
+                    </div>
+                </div>
+                <div class="field">
+                    <label for="address">收货地址</label>
+                    <textarea id="address" data-testid="checkout-address">上海市浦东新区测试路 88 号</textarea>
+                </div>
+                <div class="action-row">
+                    <button class="btn btn-primary" data-testid="checkout-submit" type="submit">提交订单</button>
+                    <a class="btn btn-secondary" href="/cart.html">返回购物车</a>
+                </div>
+            </form>
+        </section>
+        <aside class="stack-card">
+            <h2>前置条件</h2>
+            <div class="list">
+                <div class="info-card"><strong>已登录</strong><p class="muted">需要先有普通用户 token。</p></div>
+                <div class="info-card"><strong>购物车已勾选</strong><p class="muted">只会对勾选项创建订单。</p></div>
+                <div class="info-card"><strong>成功后跳转</strong><p class="muted">创建完成后会进入订单页继续支付。</p></div>
+            </div>
+        </aside>
+    </div>
+</main>
+<script>
+document.getElementById("checkoutForm").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    App.clearFlash();
+    try {
+        const payload = await App.api("/api/orders", {
+            method: "POST",
+            auth: true,
+            body: {
+                idempotencyKey: idempotencyKey.value.trim(),
+                receiverName: receiverName.value.trim(),
+                receiverPhone: receiverPhone.value.trim(),
+                address: address.value.trim()
+            }
+        });
+        App.flash("订单创建成功，正在跳转订单页。");
+        setTimeout(() => {
+            window.location.href = `/orders.html?focus=${payload.data.id}`;
+        }, 600);
+    } catch (error) {
+        App.flash(error.message, "error");
+    }
+});
+
+async function preloadDefaultAddress() {
+    try {
+        const payload = await App.api("/api/user/addresses", { auth: true });
+        const addresses = payload.data || [];
+        const current = addresses.find(item => item.isDefault) || addresses[0];
+        if (!current) {
+            return;
+        }
+        receiverName.value = current.receiverName;
+        receiverPhone.value = current.receiverPhone;
+        address.value = `${current.province} ${current.city} ${current.detailAddress}`;
+    } catch (error) {
+    }
+}
+
+preloadDefaultAddress();
+</script>
+<script>App.footer();</script>
+</body>
+</html>

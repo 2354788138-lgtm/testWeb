@@ -1,0 +1,8 @@
+spring:
+  application:
+    name: test3
+  profiles:
+    active: dev
+
+server:
+  port: 8080

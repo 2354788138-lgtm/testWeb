@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>登录 - Test3 电商测试站</title>
+    <link rel="stylesheet" href="/assets/app.css">
+    <script src="/assets/app.js"></script>
+</head>
+<body>
+<script>App.nav("login");</script>
+<main class="page">
+    <div class="shell page-grid">
+        <section class="card">
+            <div class="page-head">
+                <span class="section-label">登录流程</span>
+                <h1>进入前台或后台</h1>
+                <p>普通用户和管理员使用同一个登录接口。登录成功后会根据角色跳转到合适页面。</p>
+            </div>
+            <div class="flash" data-flash></div>
+            <form class="form-grid" id="loginForm">
+                <div class="field">
+                    <label for="username">用户名</label>
+                    <input id="username" data-testid="login-username" value="buyer01" required>
+                </div>
+                <div class="field">
+                    <label for="password">密码</label>
+                    <input id="password" data-testid="login-password" value="123456" type="password" required>
+                </div>
+                <div class="action-row">
+                    <button class="btn btn-primary" data-testid="login-submit" type="submit">登录</button>
+                    <a class="btn btn-secondary" href="/reset-password.html">忘记密码</a>
+                </div>
+            </form>
+        </section>
+        <aside class="stack-card">
+            <h2>默认账号</h2>
+            <div class="list">
+                <div class="info-card"><strong>普通用户</strong><p class="muted">buyer01 / 123456</p></div>
+                <div class="info-card"><strong>运营管理员</strong><p class="muted">opsadmin / 123456</p></div>
+                <div class="info-card"><strong>仓库管理员</strong><p class="muted">warehouse / 123456</p></div>
+            </div>
+        </aside>
+    </div>
+</main>
+<script>
+document.getElementById("loginForm").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    App.clearFlash();
+    try {
+        const payload = await App.api("/api/auth/login", {
+            method: "POST",
+            body: {
+                username: username.value.trim(),
+                password: password.value
+            }
+        });
+        App.setSession(payload.data);
+        App.flash("登录成功。");
+        setTimeout(() => {
+            const role = payload.data.role;
+            window.location.href = role === "CUSTOMER" ? "/products.html" : "/admin-dashboard.html";
+        }, 500);
+    } catch (error) {
+        App.flash(error.message, "error");
+    }
+});
+</script>
+<script>App.footer();</script>
+</body>
+</html>

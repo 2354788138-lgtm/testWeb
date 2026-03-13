@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>购物车 - Test3 电商测试站</title>
+    <link rel="stylesheet" href="/assets/app.css">
+    <script src="/assets/app.js"></script>
+</head>
+<body>
+<script>App.nav("cart");</script>
+<script>App.redirectIfGuest();</script>
+<main class="page">
+    <div class="shell page-grid">
+        <section class="table-card">
+            <div class="card" style="border:none; box-shadow:none; background:transparent;">
+                <div class="page-head">
+                    <span class="section-label">购物车</span>
+                    <h1>调整数量、勾选结算、删除商品</h1>
+                    <p>这里适合测试列表操作、批量点击、状态切换和小计重算。</p>
+                </div>
+                <div class="flash" data-flash></div>
+            </div>
+            <table data-testid="cart-table">
+                <thead>
+                <tr>
+                    <th>商品</th>
+                    <th>数量</th>
+                    <th>单价</th>
+                    <th>小计</th>
+                    <th>选中</th>
+                    <th>操作</th>
+                </tr>
+                </thead>
+                <tbody id="cartBody"></tbody>
+            </table>
+        </section>
+        <aside class="stack-card">
+            <h2>下一步</h2>
+            <div class="list">
+                <div class="info-card"><strong>继续选购</strong><p class="muted"><a href="/products.html">返回商品中心</a></p></div>
+                <div class="info-card"><strong>去结算</strong><p class="muted"><a href="/checkout.html">进入结算页</a></p></div>
+            </div>
+        </aside>
+    </div>
+</main>
+<script>
+async function loadCart() {
+    App.clearFlash();
+    const body = document.getElementById("cartBody");
+    try {
+        const payload = await App.api("/api/cart", { auth: true });
+        const items = payload.data || [];
+        if (!items.length) {
+            body.innerHTML = `<tr><td colspan="6"><div class="empty">购物车为空，请先添加商品。</div></td></tr>`;
+            return;
+        }
+        body.innerHTML = items.map(item => `
+            <tr>
+                <td>${item.productName}</td>
+                <td>${item.quantity}</td>
+                <td>${App.formatPrice(item.price)}</td>
+                <td>${App.formatPrice(item.subtotal)}</td>
+                <td>${item.checked ? "已勾选" : "未勾选"}</td>
+                <td>
+                    <div class="action-row">
+                        <button class="btn btn-secondary" data-testid="cart-plus-${item.id}" onclick="updateItem(${item.id}, ${item.quantity + 1}, true)">+1</button>
+                        <button class="btn btn-secondary" data-testid="cart-toggle-${item.id}" onclick="updateItem(${item.id}, ${item.quantity}, ${!item.checked})">${item.checked ? "取消勾选" : "勾选"}</button>
+                        <button class="btn btn-danger" data-testid="cart-delete-${item.id}" onclick="removeItem(${item.id})">删除</button>
+                    </div>
+                </td>
+            </tr>
+        `).join("");
+    } catch (error) {
+        App.flash(error.message, "error");
+    }
+}
+
+async function updateItem(id, quantity, checked) {
+    try {
+        await App.api(`/api/cart/items/${id}`, {
+            method: "PUT",
+            auth: true,
+            body: { quantity, checked }
+        });
+        App.flash("购物车已更新。");
+        loadCart();
+    } catch (error) {
+        App.flash(error.message, "error");
+    }
+}
+
+async function removeItem(id) {
+    try {
+        await App.api(`/api/cart/items/${id}`, {
+            method: "DELETE",
+            auth: true
+        });
+        App.flash("商品已从购物车删除。");
+        loadCart();
+    } catch (error) {
+        App.flash(error.message, "error");
+    }
+}
+
+loadCart();
+</script>
+<script>App.footer();</script>
+</body>
+</html>

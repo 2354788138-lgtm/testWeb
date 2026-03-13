@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>操作日志 - Test3 电商测试站</title>
+    <link rel="stylesheet" href="/assets/app.css">
+    <script src="/assets/app.js"></script>
+</head>
+<body>
+<script>App.nav("admin-logs");</script>
+<script>App.redirectIfNotAdmin();</script>
+<main class="page">
+    <div class="shell page-grid">
+        <section class="table-card">
+            <div class="card" style="border:none; box-shadow:none; background:transparent;">
+                <div class="page-head">
+                    <span class="section-label">操作日志</span>
+                    <h1>查看后台关键动作记录</h1>
+                    <p>用于验证后台商品创建、库存调整、订单处理、退款审批是否被正确记录。</p>
+                </div>
+                <div class="flash" data-flash></div>
+            </div>
+            <table>
+                <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>操作人</th>
+                    <th>动作</th>
+                    <th>目标</th>
+                    <th>详情</th>
+                    <th>时间</th>
+                </tr>
+                </thead>
+                <tbody id="logBody"></tbody>
+            </table>
+        </section>
+        <aside class="stack-card">
+            <h2>库存调整</h2>
+            <div class="form-grid">
+                <div class="field"><label>商品 ID</label><input id="productId" data-testid="stock-product-id"></div>
+                <div class="field"><label>增加库存量</label><input id="delta" data-testid="stock-delta" value="10"></div>
+                <div class="field"><label>原因</label><textarea id="reason" data-testid="stock-reason">补货用于回归测试</textarea></div>
+                <button class="btn btn-primary" data-testid="stock-adjust-submit" onclick="adjustStock()">执行库存调整</button>
+            </div>
+        </aside>
+    </div>
+</main>
+<script>
+async function loadLogs() {
+    try {
+        const payload = await App.api("/api/admin/logs?limit=30", { auth: true });
+        const items = payload.data || [];
+        const body = document.getElementById("logBody");
+        if (!items.length) {
+            body.innerHTML = `<tr><td colspan="6"><div class="empty">暂无操作日志。</div></td></tr>`;
+            return;
+        }
+        body.innerHTML = items.map(item => `
+            <tr>
+                <td>${item.id}</td>
+                <td>${item.operator}</td>
+                <td>${item.action}</td>
+                <td>${item.target}</td>
+                <td>${item.detail}</td>
+                <td>${item.createdAt}</td>
+            </tr>
+        `).join("");
+    } catch (error) {
+        App.flash(error.message, "error");
+    }
+}
+
+async function adjustStock() {
+    try {
+        await App.api(`/api/admin/products/${Number(productId.value)}/stock-adjust`, {
+            method: "POST",
+            auth: true,
+            body: {
+                delta: Number(delta.value),
+                reason: reason.value.trim()
+            }
+        });
+        App.flash("库存已调整，并记录了操作日志。");
+        loadLogs();
+    } catch (error) {
+        App.flash(error.message, "error");
+    }
+}
+
+loadLogs();
+</script>
+<script>App.footer();</script>
+</body>
+</html>

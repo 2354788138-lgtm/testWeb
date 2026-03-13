@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>商品详情 - Test3 电商测试站</title>
+    <link rel="stylesheet" href="/assets/app.css">
+    <script src="/assets/app.js"></script>
+</head>
+<body>
+<script>App.nav("products");</script>
+<main class="page">
+    <div class="shell page-grid">
+        <section class="card">
+            <div class="flash" data-flash></div>
+            <div id="detail"></div>
+        </section>
+        <aside class="stack-card">
+            <h2>测试价值</h2>
+            <div class="list">
+                <div class="info-card"><strong>详情页断言</strong><p class="muted">验证商品名称、价格、SKU、库存、状态。</p></div>
+                <div class="info-card"><strong>加入购物车</strong><p class="muted">从详情页触发下单链路更贴近真实用户行为。</p></div>
+            </div>
+        </aside>
+    </div>
+</main>
+<script>
+async function loadDetail() {
+    const detailId = new URLSearchParams(location.search).get("id");
+    const container = document.getElementById("detail");
+    if (!detailId) {
+        App.renderEmpty(container, "缺少商品 ID。");
+        return;
+    }
+    try {
+        const payload = await App.api(`/api/products/${detailId}`);
+        const product = payload.data;
+        container.innerHTML = `
+            <div class="page-head">
+                <span class="section-label">商品详情</span>
+                <h1>${product.name}</h1>
+                <p>${product.description}</p>
+            </div>
+            <div class="pill-row">
+                <span class="pill">SKU: ${product.sku}</span>
+                <span class="pill">分类: ${product.category}</span>
+                <span class="pill">库存: ${product.stock}</span>
+                <span class="pill">状态: ${product.status}</span>
+            </div>
+            <div class="split" style="margin-top:20px;">
+                <strong class="price">${App.formatPrice(product.price)}</strong>
+                <div class="action-row">
+                    <button class="btn btn-primary" data-testid="detail-add-cart" onclick="addToCart(${product.id})">加入购物车</button>
+                    <a class="btn btn-secondary" href="/products.html">返回商品列表</a>
+                </div>
+            </div>
+        `;
+    } catch (error) {
+        App.flash(error.message, "error");
+        App.renderEmpty(container, "商品详情加载失败。");
+    }
+}
+
+async function addToCart(productId) {
+    try {
+        if (App.redirectIfGuest()) return;
+        await App.api("/api/cart/items", {
+            method: "POST",
+            auth: true,
+            body: { productId, quantity: 1 }
+        });
+        App.flash("商品已加入购物车。");
+    } catch (error) {
+        App.flash(error.message, "error");
+    }
+}
+
+loadDetail();
+</script>
+<script>App.footer();</script>
+</body>
+</html>

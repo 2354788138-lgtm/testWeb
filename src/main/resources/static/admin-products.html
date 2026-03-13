@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>商品管理 - Test3 电商测试站</title>
+    <link rel="stylesheet" href="/assets/app.css">
+    <script src="/assets/app.js"></script>
+</head>
+<body>
+<script>App.nav("admin-products");</script>
+<script>App.redirectIfNotAdmin();</script>
+<main class="page">
+    <div class="shell page-grid">
+        <section class="card">
+            <div class="page-head">
+                <span class="section-label">商品管理</span>
+                <h1>创建测试商品</h1>
+                <p>给 UI 自动化、接口自动化和压测准备更丰富的商品数据。</p>
+            </div>
+            <div class="flash" data-flash></div>
+            <form class="form-grid" id="productForm">
+                <div class="form-row">
+                    <div class="field">
+                        <label for="name">商品名</label>
+                        <input id="name" data-testid="admin-product-name" value="自动化测试商品" required>
+                    </div>
+                    <div class="field">
+                        <label for="sku">SKU</label>
+                        <input id="sku" data-testid="admin-product-sku" value="AUTO-SKU-001" required>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="field">
+                        <label for="category">分类</label>
+                        <input id="category" data-testid="admin-product-category" value="AUTOMATION" required>
+                    </div>
+                    <div class="field">
+                        <label for="status">状态</label>
+                        <select id="status" data-testid="admin-product-status">
+                            <option value="ACTIVE">ACTIVE</option>
+                            <option value="INACTIVE">INACTIVE</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="field">
+                    <label for="description">描述</label>
+                    <textarea id="description" data-testid="admin-product-description">供 UI 和接口自动化测试使用</textarea>
+                </div>
+                <div class="form-row">
+                    <div class="field">
+                        <label for="price">价格</label>
+                        <input id="price" data-testid="admin-product-price" value="59.90" required>
+                    </div>
+                    <div class="field">
+                        <label for="stock">库存</label>
+                        <input id="stock" data-testid="admin-product-stock" value="50" required>
+                    </div>
+                </div>
+                <div class="action-row">
+                    <button class="btn btn-primary" data-testid="admin-product-submit" type="submit">创建商品</button>
+                    <a class="btn btn-secondary" href="/products.html">查看前台商品页</a>
+                </div>
+            </form>
+        </section>
+        <aside class="stack-card">
+            <h2>管理说明</h2>
+            <div class="list">
+                <div class="info-card"><strong>状态控制</strong><p class="muted">支持 ACTIVE / INACTIVE，上架下架测试可通过更新接口扩展。</p></div>
+                <div class="info-card"><strong>验证点</strong><p class="muted">SKU 唯一、价格和库存必填、后台权限校验。</p></div>
+            </div>
+        </aside>
+    </div>
+</main>
+<script>
+document.getElementById("productForm").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    App.clearFlash();
+    try {
+        await App.api("/api/admin/products", {
+            method: "POST",
+            auth: true,
+            body: {
+                name: name.value.trim(),
+                sku: sku.value.trim(),
+                category: category.value.trim(),
+                description: description.value.trim(),
+                price: Number(price.value),
+                stock: Number(stock.value),
+                status: status.value
+            }
+        });
+        App.flash("商品创建成功。");
+    } catch (error) {
+        App.flash(error.message, "error");
+    }
+});
+</script>
+<script>App.footer();</script>
+</body>
+</html>

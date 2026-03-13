@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>后台总览 - Test3 电商测试站</title>
+    <link rel="stylesheet" href="/assets/app.css">
+    <script src="/assets/app.js"></script>
+</head>
+<body>
+<script>App.nav("admin");</script>
+<script>App.redirectIfNotAdmin();</script>
+<main class="page">
+    <div class="shell">
+        <div class="page-head">
+            <span class="section-label">后台首页</span>
+            <h1>运营统计与接口入口</h1>
+            <p>管理员登录后从这里进入商品管理、订单处理、退款审批和测试支撑。</p>
+        </div>
+        <div class="flash" data-flash></div>
+        <section id="dashboard" class="stats-grid"></section>
+        <section class="product-grid" style="margin-top:18px;">
+            <a class="product-card" href="/admin-products.html"><h3>商品管理</h3><p class="muted">新增用于 UI 自动化和压测的商品。</p></a>
+            <a class="product-card" href="/admin-orders.html"><h3>订单处理</h3><p class="muted">查看所有订单、发货、审批退款。</p></a>
+            <a class="product-card" href="/test-tools.html"><h3>测试支撑</h3><p class="muted">重置演示数据、批量生成压测商品。</p></a>
+        </section>
+    </div>
+</main>
+<script>
+async function loadDashboard() {
+    App.clearFlash();
+    const container = document.getElementById("dashboard");
+    try {
+        const payload = await App.api("/api/admin/dashboard", { auth: true });
+        const stats = payload.data || {};
+        container.innerHTML = `
+            <div class="metric-grid">
+                <div class="metric"><strong>${stats.users ?? 0}</strong><span>用户总数</span></div>
+                <div class="metric"><strong>${stats.products ?? 0}</strong><span>商品总数</span></div>
+                <div class="metric"><strong>${stats.orders ?? 0}</strong><span>订单总数</span></div>
+                <div class="metric"><strong>${stats.paidOrders ?? 0}</strong><span>已支付订单</span></div>
+                <div class="metric"><strong>${stats.pendingRefunds ?? 0}</strong><span>待审批退款</span></div>
+            </div>
+        `;
+    } catch (error) {
+        App.flash(error.message, "error");
+        App.renderEmpty(container, "后台统计加载失败。");
+    }
+}
+
+loadDashboard();
+</script>
+<script>App.footer();</script>
+</body>
+</html>
